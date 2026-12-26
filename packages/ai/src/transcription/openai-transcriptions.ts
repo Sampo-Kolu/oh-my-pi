@@ -1,7 +1,7 @@
 import { calculateCost } from "@oh-my-pi/pi-catalog/models";
 import type { Api, FetchImpl, Model, Usage } from "@oh-my-pi/pi-catalog/types";
 import { type } from "@oh-my-pi/omptype";
-import { type ApiKey, withAuth } from "../auth-retry";
+import { type ApiKey, NO_AUTH_SENTINEL, withAuth } from "../auth-retry";
 import * as AIError from "../error";
 import { mergeHeaders } from "../providers/anthropic-headers";
 import { readOpenAIErrorEnvelope } from "../utils/openai-http";
@@ -78,7 +78,7 @@ export async function transcriptionResponseError(
 /** Configured header chain first; the bearer is only the fallback. */
 export function transcriptionRequestHeaders(model: Model<Api>, key: string): Record<string, string> {
 	const headers = mergeHeaders(model.headers, { Accept: "application/json" });
-	headers.Authorization ??= `Bearer ${key}`;
+	if (key !== NO_AUTH_SENTINEL) headers.Authorization ??= `Bearer ${key}`;
 	return headers;
 }
 
