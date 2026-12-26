@@ -5,6 +5,7 @@ import * as AIError from "../error";
 import {
 	decodeTranscriptionUsage,
 	type TranscriptionOptions,
+	transcriptionRequestHeaders,
 	transcriptionResponseError,
 } from "./openai-transcriptions";
 import type { TranscriptionRequest, TranscriptionResult, TranscriptionWord } from "./types";
@@ -52,7 +53,7 @@ export async function transcribeXai(
 		async key => {
 			const attempt = await fetchImpl(`${model.baseUrl.replace(/\/+$/, "")}/stt`, {
 				method: "POST",
-				headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
+				headers: transcriptionRequestHeaders(model, key),
 				body: form,
 				signal: options.signal,
 			});

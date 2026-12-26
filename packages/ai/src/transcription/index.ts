@@ -1,5 +1,6 @@
 import type { Api, Model } from "@oh-my-pi/pi-catalog/types";
 import * as AIError from "../error";
+import { withResolvedHeaders } from "../utils/model-headers";
 import { transcribeOpenAI, type TranscriptionOptions } from "./openai-transcriptions";
 import type { TranscriptionRequest, TranscriptionResult } from "./types";
 import { transcribeXai } from "./xai-stt";
@@ -18,17 +19,19 @@ export function isTranscriptionApi(api: Api): api is TranscriptionApi {
 }
 
 /** Dispatch an audio transcription through the transport selected by the catalog model. */
-export function transcribeAudio(
+export async function transcribeAudio(
 	model: Model<Api>,
 	request: TranscriptionRequest,
 	options: TranscriptionOptions,
 ): Promise<TranscriptionResult> {
-	switch (model.api) {
+	// Materialize the configured header chain, as the chat transports do.
+	const resolved = await withResolvedHeaders(model, options.signal);
+	switch (resolved.api) {
 		case "openai-transcriptions":
-			return transcribeOpenAI(model, request, options);
+			return transcribeOpenAI(resolved, request, options);
 		case "xai-stt":
-			return transcribeXai(model, request, options);
+			return transcribeXai(resolved, request, options);
 		default:
-			throw new AIError.ConfigurationError(`Unsupported transcription API: ${model.api}`);
+			throw new AIError.ConfigurationError(`Unsupported transcription API: ${resolved.api}`);
 	}
 }

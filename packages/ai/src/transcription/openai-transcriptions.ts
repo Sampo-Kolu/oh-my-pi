@@ -3,6 +3,7 @@ import type { Api, FetchImpl, Model, Usage } from "@oh-my-pi/pi-catalog/types";
 import { type } from "@oh-my-pi/omptype";
 import { type ApiKey, withAuth } from "../auth-retry";
 import * as AIError from "../error";
+import { mergeHeaders } from "../providers/anthropic-headers";
 import { readOpenAIErrorEnvelope } from "../utils/openai-http";
 import type { TranscriptionRequest, TranscriptionResult, TranscriptionSegment, TranscriptionWord } from "./types";
 
@@ -74,6 +75,13 @@ export async function transcriptionResponseError(
 	);
 }
 
+/** Configured header chain first; the bearer is only the fallback. */
+export function transcriptionRequestHeaders(model: Model<Api>, key: string): Record<string, string> {
+	const headers = mergeHeaders(model.headers, { Accept: "application/json" });
+	headers.Authorization ??= `Bearer ${key}`;
+	return headers;
+}
+
 /** Call an OpenAI/OpenRouter-compatible multipart transcription endpoint. */
 export async function transcribeOpenAI(
 	model: Model<Api>,
@@ -98,7 +106,7 @@ export async function transcribeOpenAI(
 		async key => {
 			const attempt = await fetchImpl(`${model.baseUrl.replace(/\/+$/, "")}/audio/transcriptions`, {
 				method: "POST",
-				headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
+				headers: transcriptionRequestHeaders(model, key),
 				body: form,
 				signal: options.signal,
 			});
